@@ -32,6 +32,7 @@ use Session;
 use View;
 
 use App\Mail\SendForgotPasswordRecoveryLinkToAdminUser;
+use App\Models\Sku;
 
 class ProductController extends Controller
 {   
@@ -59,7 +60,8 @@ class ProductController extends Controller
         $brands = Brand::where('status',1)->get();
         $colors = Color::where('status',1)->get();
         $attributes = Attribute::where('status',1)->get();
-        $data=array('categories'=>$categories, 'taxes'=>$taxes, 'brands'=>$brands, 'colors'=>$colors, 'attributes' => $attributes);
+        $skus = Sku::where('is_used', 0)->where('status',1)->get();
+        $data=array('categories'=>$categories, 'taxes'=>$taxes, 'brands'=>$brands, 'colors'=>$colors, 'attributes' => $attributes, 'skus' => $skus);
         return view($this->prefix.'.'.$this->folder.'.form')->with($data);
     }
 
@@ -106,8 +108,8 @@ class ProductController extends Controller
         
         $variants = array_unique($variants);
         //print_r($variants); die;
-        
-        $data=array('categories'=>$categories, 'taxes'=>$taxes, 'brands'=>$brands, 'colors'=>$colors, 'attributes' => $attributes, 'row' => $row, 'categoriesProduct' => $categoriesProduct, 'variants' => $variants);
+        $skus = Sku::where('is_used', 0)->where('status',1)->get();
+        $data=array('categories'=>$categories, 'taxes'=>$taxes, 'brands'=>$brands, 'colors'=>$colors, 'attributes' => $attributes, 'row' => $row, 'categoriesProduct' => $categoriesProduct, 'variants' => $variants, 'skus' => $skus);
         return view($this->prefix.'.'.$this->folder.'.form')->with($data);
     }
 
@@ -374,9 +376,16 @@ class ProductController extends Controller
                     // $order, $user, $productID, $productAttributeID, $quantity, $productPrice, $event, $type, $remarks, $userLevel, $note
                     Helper::addStockLog(null, null, $product->id, null, $quantity, $product->price, $event, $type, $remarks, 0, null);
                 }
-
             }
-            
+
+            //DEVELOPER NOTE: Develop by Rakesh Gupta on 14-11-2025
+            $skus = Sku::where('code', $sku)->first();
+            $skus->is_used = 1;
+            $skus->product_id = $product->id;
+            $skus->status = 1;
+            $skus->save();
+            //DEVELOPER NOTE: End
+
             $isPreviousImageDelete = Helper::isPreviousProductImageDelete($product->id);
 
             if(count($categories) > 0){

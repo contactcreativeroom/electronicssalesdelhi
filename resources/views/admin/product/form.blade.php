@@ -527,9 +527,30 @@
 								@endif
 							</div>
 
+							 
+
 							<div class="form-group">
 								<label for="sku">SKU <span class="text-danger">*</span></label>
-								<input type="text" class="form-control {{ $errors->has('sku') ? ' is-invalid' : '' }}" id="sku" placeholder="Enter SKU" name="sku" value="@if(old('sku')!=null){{old('sku')}}@elseif(!empty($row->sku)){{$row->sku}}@endif">
+								<select id="sku" name="sku" class="form-control {{ $errors->has('sku') ? 'is-invalid' : '' }}" style="width:100%; height:38px;">
+									<option value="">Enter or select SKU</option>
+
+									@php
+										$selectedSku = old('sku', $row->sku ?? '');
+										$skuExists = $skus->pluck('code')->contains($selectedSku);
+									@endphp
+
+									{{-- Add existing/old SKU if not in list --}}
+									@if($selectedSku && !$skuExists)
+										<option value="{{ $selectedSku }}" selected>{{ $selectedSku }}</option>
+									@endif
+
+									{{-- Display all SKUs --}}
+									@foreach($skus as $sku)
+										<option value="{{ $sku->code }}" {{ $selectedSku == $sku->code ? 'selected' : '' }}>
+											{{ $sku->code }}
+										</option>
+									@endforeach
+								</select>
 								@if($errors->has('sku'))
 									<span class="invalid-feedback">
 										{{ $errors->first('sku') }}
@@ -1027,6 +1048,14 @@
 		CKEDITOR.replace( 'description' , {
 			filebrowserUploadUrl: "{{route('ckeditor.upload', ['_token' => csrf_token() ])}}",
         	filebrowserUploadMethod: 'form'
+		});
+
+		$(document).ready(function() {
+			$('#sku').select2({
+				tags: true,
+				placeholder: 'Enter or select SKU',
+				allowClear: true
+			});
 		});
 	</script>
 
