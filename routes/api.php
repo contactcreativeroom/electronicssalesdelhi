@@ -21,4 +21,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 
 Route::post('/update_quantity', [ProductSyncController::class, 'updateQuantity']);
+Route::post('/minus_quantity', [ProductSyncController::class, 'minusQuantity']);
 Route::post('/add-sku', [ProductSyncController::class, 'addSku']);
+Route::post('/add-product', [ProductSyncController::class, 'addProduct']);

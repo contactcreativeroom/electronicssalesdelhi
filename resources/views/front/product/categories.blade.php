@@ -227,8 +227,6 @@
 @endsection
 
 
-@push('scripts')
-    {{-- page specific JS goes here --}}
-
+@push('scripts')   
 
 @endpush

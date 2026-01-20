@@ -490,3 +490,8 @@ section.home-slider {
 .product-tabs {
   overflow: hidden;
 }
+
+
+.homeCategory .product-cart-wrap{
+  min-height: 380px;
+}

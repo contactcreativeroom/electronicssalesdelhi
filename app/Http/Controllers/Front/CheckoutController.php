@@ -16,6 +16,7 @@ use Hash;
 use Storage;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\View;
 use Image;
 use Validator;
@@ -51,8 +52,7 @@ class CheckoutController extends Controller
         $isEnquiryWebsite = Helper::getWebsiteConfig('is_enquiry_website');
         $isEnquiryWebsite = $isEnquiryWebsite['is_enquiry_website'];
 
-        $countries = Country::get();
-
+        $countries = Country::get(); 
         if($request->isMethod('post')){
             //print 'aa'; die;
 
@@ -450,6 +450,72 @@ class CheckoutController extends Controller
                 //print '<pre>'; print_r($cart); die;
                 $enquiry->history()->create(['status'=> 'Initiated', 'type'=> 'initiated']);
 
+                //Start: Send data to esdmanagement code by rakesh
+
+                $productNames = $cart->pluck('name')->toArray();
+                $productsString = '';
+                foreach($productNames as $index => $productName) {
+                    $productsString .= ($index + 1) . '):- ' . $productName;
+                    if($index < count($productNames) - 1) {
+                        $productsString .= ', ';
+                    }
+                }
+
+
+                // Prepare location from billing address
+                $locationParts = [];
+                if(isset($billing['city'])) {
+                    $locationParts[] = $billing['city'];
+                }
+                if(isset($billing['state'])) {
+                    $locationParts[] = $billing['state'];
+                }
+                if(isset($billing['postal'])) {
+                    $locationParts[] = $billing['postal'];
+                }
+                $location = !empty($locationParts) ? implode(', ', $locationParts) : null;
+
+                // Prepare detailed remarks
+                $remarksDetails = [];
+                foreach($cart as $cartSingle) {
+                    $productDetail = [
+                        'name' => $cartSingle->name,
+                        'quantity' => $cartSingle->quantity,
+                        'price' => $cartSingle->productPrice(),
+                    ];
+                    
+                    if($cartSingle->is_variant && isset($cartSingle->attribute)) {
+                        $productDetail['sku'] = $cartSingle->attribute->sku ?? $cartSingle->sku;
+                        if(isset($cartSingle->attribute->details)) {
+                            $attributes = [];
+                            foreach($cartSingle->attribute->details as $detail) {
+                                $attributes[] = $detail->attribute_name . ': ' . $detail->attribute_option_name;
+                            }
+                            $productDetail['attributes'] = implode(', ', $attributes);
+                        }
+                    } else {
+                        $productDetail['sku'] = $cartSingle->sku;
+                    }
+                    
+                    $remarksDetails[] = $productDetail;
+                }
+                $remarks = json_encode($remarksDetails, JSON_PRETTY_PRINT);
+
+                // Prepare API request data
+                $dataSend = [
+                    'first_name' => $billing['first_name'] . ' ' . $billing['last_name'],
+                    'location' => $location,
+                    'phone' => $billing['phone'],
+                    'product' => $productsString,
+                    'remarks' => $remarks,
+                ];
+ 
+                // Make API request
+                $response = Http::withHeaders([
+                    'X-API-KEY' => config('constants.ESDMANAGEMENT_KEY')
+                ])->post(config('constants.ESDMANAGEMENT_URL') . '/product-enquiry', $dataSend);
+
+                //End: Send data to esdmanagement code by rakesh
 
                 if($user){
 

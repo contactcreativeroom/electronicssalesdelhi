@@ -41,6 +41,7 @@ use Mail;
 use Str;
 
 use App\Mail\SendForgotPasswordRecoveryLinkToAdminUser;
+use Illuminate\Support\Facades\Http;
 
 class HomeController extends Controller
 {   
@@ -57,14 +58,14 @@ class HomeController extends Controller
     public function index(){
         //print asset(''); die;
         //return view($this->prefix.'.'.$this->folder.'.list')->with($data);
-        $categories = Helper::getCategories();
-        //print '<pre>'; print_r($categories); die;
+        $categories = Category::where('level',0)->where('status',1)->get();         
         
-        $categories = Category::where('status',1)->limit(4)->get();
+        $categoriesPopular = Category::where('status',1)->limit(4)->get();
+       
         $banners = Banner::where('status',1)->orderBy('serial', 'asc')->get();
         $brands = Brand::where('status',1)->get();
         $videos = Video::where('status',1)->get();
-        $data = array('categories' => $categories, 'banners' => $banners, 'brands' => $brands, 'videos' => $videos);
+        $data = array('categories' => $categories, 'categoriesPopular' => $categoriesPopular, 'banners' => $banners, 'brands' => $brands, 'videos' => $videos);
         return view($this->prefix.'.index')->with($data);
     }
 
@@ -540,14 +541,20 @@ class HomeController extends Controller
             $this->validate($request, $validationArray);
 
             $config = Helper::getWebsiteConfig('country_code');
-    
-            $query = ContactRequest::create(['name'=>$name, 'email'=>$email, 'country_code'=>$config['country_code'], 'phone'=>$phone, 'subject'=>$subject, 'message'=>$message]);
+
+            $data = ['name'=>$name, 'email'=>$email, 'country_code'=>$config['country_code'], 'phone'=>$phone, 'subject'=>$subject, 'message'=>$message];
+
+            $query = ContactRequest::create($data);
             if($query){
                 $logo = Helper::getLightLogo();
                 $emailData = array('logo' => $logo, 'name' => $name, 'email' => $email, 'country_code'=>$config['country_code'], 'phone' => $phone, 'subject' => $subject, 'user_message' => $message, 'to' => config('constants.EMAIL.send'));
 
                 dispatch(new \App\Jobs\ContactQueue($emailData));
-    
+
+                $response = Http::withHeaders([
+                    'X-API-KEY' => config('constants.ESDMANAGEMENT_KEY')
+                ])->post(config('constants.ESDMANAGEMENT_URL').'/contact-enquiry', $data);
+                
                 Helper::flashMessage(true, 'Query submitted successfully!');
                 return to_route('contact');
             }else{
@@ -559,6 +566,8 @@ class HomeController extends Controller
         $data = array('config' => $config);
         return view($this->prefix.'.contact')->with($data);
     }
+
+    
 
     public function orderPlaced(Request $request){
         $user = Auth::user();
@@ -935,7 +944,7 @@ class HomeController extends Controller
         }
 
 
-        $products = $query->where('status',1)->paginate($this->pagerecords, ['*'], 'page', $page);
+        $products = $query->where('status',1)->where('stock', '>', 0)->paginate($this->pagerecords, ['*'], 'page', $page);
 
         $categoriesFilters = Category::where('status',1)->get();
         $colorsFilters = Color::where('status',1)->get();
@@ -999,5 +1008,82 @@ class HomeController extends Controller
         }
         
     } 
+
+    public function addCompare(Request $request)
+    {
+        if (isset($request->clear) && $request->clear == true) {
+            session()->forget('compare');
+        }
+        
+        $compare = session()->get('compare', []);
+
+        if (count($compare) >= 2 && !in_array($request->id, $compare)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You can compare only 2 items'
+            ]);
+        }
+
+        $compare[$request->id] = $request->id;
+        session()->put('compare', $compare);
+        session()->put('open_compare_popup', true);
+
+        return response()->json(['status' => true]);
+    }
+
+    public function removeCompare(Request $request)
+    {
+        $compare = session()->get('compare', []);
+        unset($compare[$request->id]);
+        session()->put('compare', $compare);
+        session()->put('open_compare_popup', true);
+
+        return response()->json(['status' => true]);
+    }
+
+    public function viewCompare()
+    {
+        $ids = session('compare', []);
+        $compareProducts = Product::whereIn('id', $ids)->get();
+
+        return view('compare.index', compact('compareProducts'));
+    }
+
+    public function getSameCategoryProducts()
+    {
+        $compareIds = session('compare', []);
+
+        // Safety check
+        if (empty($compareIds)) {
+            return response()->json([]);
+        }
+
+        // Get first product ID from compare session
+        $firstProductId = array_values($compareIds)[0];
+
+        // Get category IDs of first product
+        $categoryIds = DB::table('product_categories')
+            ->where('product_id', $firstProductId)
+            ->pluck('category_id');
+
+        if ($categoryIds->isEmpty()) {
+            return response()->json([]);
+        }
+
+        // Get related products from same category
+        $products = Product::whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('category_id', $categoryIds);
+            })
+            ->where('stock', '>', 0)
+            ->whereNotIn('id', $compareIds)
+            ->select('id', 'name')
+            // ->limit(20)
+            ->get();
+
+        return response()->json($products);
+    }
+
+
+
 
 }

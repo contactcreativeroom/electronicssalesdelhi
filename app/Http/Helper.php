@@ -243,12 +243,17 @@ class Helper
     }
 
     public static function getProductHtml($product) {
+        if ($product->image == 'esd-logo.png'){
+                $imageProductThumb = asset(config('constants.CONFIG.default_product_image'));                                         
+        }else{
+            $imageProductThumb = asset('storage/products/').'/'.$product->id.'/thumb/'.$product->image  ;
+        }
 
-         $html = '<div class="product-cart-wrap mb-30">
+        $html = '<div class="product-cart-wrap mb-30">
                     <div class="product-img-action-wrap">
                         <div class="product-img product-img-zoom">
                             <a href="'.route('product',$product->slug).'">
-                                <img class="default-img" src="'. asset('storage/products/').'/'.$product->id.'/thumb/'.$product->image.'" alt="">';
+                                <img class="default-img" src="'. $imageProductThumb.'" alt="">';
 
                                 if(!empty($product) && ($product->hover_image != null || $product->hover_image != '' )){
                                 $html .= '<img class="hover-img" src="'.asset('storage/products/').'/'.$product->id.'/thumb/'.$product->hover_image.'" />';
@@ -273,7 +278,7 @@ class Helper
                             $html .= '<a aria-label="View Product" class="action-btn hover-up" href="'.route('product',$product->slug).'" ><i class="fi-rs-eye"></i></a>';
                         }
 
-                        //$html .= '<a aria-label="Compare" class="action-btn hover-up" href="#"><i class="fi-rs-shuffle"></i></a>';
+                        $html .= '<a href="javascript:void(0)" aria-label="Compare" class="action-btn hover-up add-compare" data-id="'.$product->id.'"><i class="fi-rs-shuffle"></i></a>';
 
                         $html .= '</div>
                         <div class="product-badges product-badges-position product-badges-mrg">';
@@ -331,6 +336,7 @@ class Helper
                             
 
                 $html .= '</div>
+                       
                         <div class="product-action-1 show">';
                             if(!$product->is_variant){
                                 $already = Helper::alreadyInCart($product);
@@ -343,7 +349,7 @@ class Helper
                                     
                             }else{
                                 $html .= '<a aria-label="View Product" class="action-btn hover-up" href="'.route('product',$product->slug).'" ><i class="fi-rs-eye"></i></a>';
-                            }
+                            } 
                             
                     $html .= '</div>
                         </div>
@@ -2443,6 +2449,11 @@ class Helper
         }
         return $totalAmount;
         
+    }
+
+    public static function compareProduct(){
+        $ids = session('compare', []);
+        return $products = Product::whereIn('id', $ids)->get();        
     }
 
 }

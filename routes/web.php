@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Front\HomeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -103,9 +104,13 @@ Route::match(['get','post'], '/password-reset/{token}', 'Front\HomeController@pa
 
 Route::get('/demo','Front\HomeController@demo')->name('demo');
 
+Route::post('/compare/add', [HomeController::class, 'addCompare'])->name('compare.add');
+Route::get('/compare', [HomeController::class, 'viewCompare'])->name('compare.view');
+Route::post('/compare/remove/', [HomeController::class, 'removeCompare'])->name('compare.remove');
+Route::get('/compare/same-category-products', [HomeController::class, 'getSameCategoryProducts'])->name('compare.same.category.products');
+
+
 Route::group(['middleware' => ['auth']], function () {
-
-
 
     Route::match(['get','post'], 'profile', 'Front\ProfileController@profile')->name('profile');
     Route::match(['get','post'], 'change-password', 'Front\ProfileController@changePassword')->name('change.password');

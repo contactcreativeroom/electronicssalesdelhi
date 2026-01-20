@@ -2,6 +2,9 @@
 return [
     'ADMIN_PAGE_RECORDS' => 10,
     'FRONT_PAGE_RECORDS' => 15,
+    'ESDMANAGEMENT_URL' => 'http://localhost/esdmanagement/api/',
+    'ESDMANAGEMENT_KEY' => 'ELT!@#$123ESD',
+    'ESD_API_KEY' => '12345ABC',
     'STATUSES' => [
         1 =>  'Active',
         0 =>  'In-active'
@@ -100,6 +103,7 @@ return [
         'light_logo' => 'frontend/img/theme/logo.png',
         'dark_logo' => 'frontend/img/theme/logo.png',
         'favicon' => 'frontend/img/theme/favicon.ico', // to do
+        'default_product_image' => 'frontend/img/default_product.png',
         'is_enquiry_website' => false,
         'reviews' => false,
     ],

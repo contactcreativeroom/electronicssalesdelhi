@@ -2901,7 +2901,7 @@ table .product-thumbnail img {
   padding: 0;
 }
 
-.custom-modal .modal-dialog .btn-close {
+.custom-modal .modal-dialog .btn-close, #compareModal .modal-dialog .btn-close {
   position: absolute;
   right: 30px;
   top: 30px;
@@ -3460,6 +3460,17 @@ table .product-thumbnail img {
   left: unset;
   right: 20px;
   top: unset;
+  -webkit-transform: none;
+          transform: none;
+}
+
+.product-compare {
+  visibility: visible;
+  opacity: 1;
+  bottom: unset;
+  left: unset;
+  right: 20px;
+  top: 26px !important;
   -webkit-transform: none;
           transform: none;
 }
@@ -7308,7 +7319,7 @@ span.fi-rs-apps {
   padding: 20px;
 }
 .header-nav .categori-dropdown-wrap ul li.has-children .dropdown-menu {
-  min-width: unset;
+  /* min-width: unset; */
 }
 .categori-dropdown-wrap ul li.has-children .dropdown-menu .submenu-title {
   font-size: 19px;

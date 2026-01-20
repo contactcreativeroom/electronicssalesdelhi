@@ -194,12 +194,15 @@
                                                         @foreach($category['children'] as $children)
                                                             <li class="mega-menu-col col-lg-12">
                                                                 <ul>
-                                                                    <li><a class="submenu-title" href="{{route('products',['categories='.$children['slug']])}}">{{$children['name']}}</a></li>
-                                                                    @if(count($children['children']) > 0 && 1==2)
+                                                                    <li><a class="submenu-title" href="{{route('products',['categories='.$children['slug']])}}">{{$children['name']}}</a>
+                                                                    @if(count($children['children']) > 0 )
+                                                                        <ul>
                                                                         @foreach($children['children'] as $children1)
                                                                             <li><a class="dropdown-item nav-link nav_item" href="{{route('products',['categories='.$children1['slug']])}}">{{$children1['name']}}</a></li>
                                                                         @endforeach
+                                                                        </ul>
                                                                     @endif
+                                                                    </li>
                                                                 </ul>
                                                             </li>
                                                         @endforeach

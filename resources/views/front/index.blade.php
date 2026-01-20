@@ -39,7 +39,7 @@
         </section>
         @endif
        
-        @if(count($categories) > 0)
+        @if(count($categoriesPopular) > 0 && 1==2)
         <section class="product-tabs section-padding position-relative wow fadeIn animated">
             <div class="bg-square"></div>
             <div class="container">
@@ -49,7 +49,7 @@
                         <li class="nav-item" role="presentation">
                             <button class="nav-link tab-select active" type="button"  data-category="all">All</button>
                         </li>
-                    @foreach($categories as $key => $category)
+                    @foreach($categoriesPopular as $key => $category)
                         <li class="nav-item" role="presentation">
                             <button class="nav-link tab-select" type="button" data-category="{{$category->slug}}">{{$category->name}}</button>
                         </li>
@@ -79,6 +79,32 @@
                     
                 </div>
                 <!--End tab-content-->
+            </div>
+        </section>
+        @endif
+
+        @if(count($categories) > 0)
+        <section class="homeCategory product-tabs section-padding position-relative wow fadeIn animated mt-50">
+            <div class="bg-square"></div>
+                <div class="container">
+                    <h3 class="section-title mb-20 wow fadeIn animated"><span>All</span> Categories</h3>
+                    <div class="row">
+                    @foreach($categories as $category)
+                        <div class="col-lg-3 col-md-4 col-12 col-sm-6">
+                            <div class="product-cart-wrap mb-30" >
+                                <div class="product-img-action-wrap">
+                                    <div class="product-img product-img-zoom">
+                                        <a href="{{route('products',['categories'=> $category->slug])}}" class="p-4">
+                                            <img src="{{ asset('storage/categories/') }}/{{$category->id}}/{{$category->image}}" alt="">
+                                        </a>
+                                    </div>
+                                </div>
+                                <h5 class="text-center" ><a href="{{route('products',['categories'=> $category->slug])}}">{{$category->name}}</a></h5>
+                            </div>
+                        </div>
+                    @endforeach
+                    </div>
+                </div>
             </div>
         </section>
         @endif
@@ -117,14 +143,14 @@
             </div>
         </section>
 
-        @if(count($categories) > 0)
+        @if(count($categoriesPopular) > 0 && 1==2)
         <section class="popular-categories section-padding mt-15 mb-25">
             <div class="container wow fadeIn animated">
                 <h3 class="section-title mb-20"><span>Popular</span> Categories</h3>
                 <div class="carausel-6-columns-cover position-relative">
                     <div class="slider-arrow slider-arrow-2 carausel-6-columns-arrow" id="carausel-6-columns-arrows"></div>
                     <div class="carausel-6-columns" id="carausel-6-columns">
-                        @foreach($categories as $category)
+                        @foreach($categoriesPopular as $category)
                             <div class="card-1">
                                 <figure class=" img-hover-scale overflow-hidden">
                                     <a href="{{route('products',['categories='.$category['slug']])}}"><img src="{{ asset('storage/categories/') }}/{{$category->id}}/{{$category->image}}" alt=""></a>

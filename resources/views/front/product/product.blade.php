@@ -24,7 +24,11 @@
                                         <div class="product-image-slider">
                                             
                                             <figure class="border-radius-10">
-                                                <img class="product-image" src="{{ asset('storage/products/') }}/{{$product->id}}/{{$product->image}}" alt="product image">
+                                                @if ($product->image == 'esd-logo.png')
+                                                    <img class="product-image" src="{{ asset(config('constants.CONFIG.default_product_image')) }}" alt="product image">                                                
+                                                @else
+                                                    <img class="product-image" src="{{ asset('storage/products/') }}/{{$product->id}}/{{$product->image}}" alt="product image">
+                                                @endif
                                             </figure>
 
                                             @if(!empty($product) && ($product->hover_image != null || $product->hover_image != '' ))
@@ -45,7 +49,13 @@
                                         <!-- THUMBNAILS -->
                                         <div class="slider-nav-thumbnails pl-15 pr-15">
 
-                                        <div><img class="product-image-thumb" src="{{ asset('storage/products/') }}/{{$product->id}}/thumb/{{$product->image}}" alt="product image"></div>
+                                        <div>
+                                            @if ($product->image == 'esd-logo.png')
+                                                <img class="product-image-thumb" src="{{ asset(config('constants.CONFIG.default_product_image')) }}" alt="product image">                                                
+                                            @else
+                                                <img class="product-image-thumb" src="{{ asset('storage/products/') }}/{{$product->id}}/thumb/{{$product->image}}" alt="product image">
+                                            @endif
+                                        </div>  
                                         
                                         @if(!empty($product) && ($product->hover_image != null || $product->hover_image != '' ))
                                             <div><img class="hover-img product-image-thumb-hover" src="{{ asset('storage/products/') }}/{{$product->id}}/thumb/{{$product->hover_image}}" /></div>

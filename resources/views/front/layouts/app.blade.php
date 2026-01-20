@@ -140,7 +140,7 @@
         var site_url = "{{url('/')}}";
         var site_currency = "{{$config['currency_sign']}}";
     </script>
-        
+    @include('front.layouts.compare-script')
 
       @stack('scripts')
 
