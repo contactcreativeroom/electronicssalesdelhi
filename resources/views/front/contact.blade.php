@@ -74,7 +74,18 @@
                                             </div>
                                         </div>
                                     </div>
+                                    
                                     <div class="col-lg-6 col-md-6">
+                                        <div class="input-style mb-20">
+                                            <input placeholder="Locality" type="text" class="form-control {{$errors->has('location') ? ' is-invalid' : '' }}" name="location" value="{{ old('location') }}" />
+                                            @if($errors->has('location'))
+                                                <span class="invalid-feedback">
+                                                {{ $errors->first('location') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-12 col-md-12">
                                         <div class="input-style mb-20">
                                             <input placeholder="Subject" type="text" class="form-control {{$errors->has('subject') ? ' is-invalid' : '' }}" name="subject" value="{{old('subject')}}" />
                                             @if($errors->has('subject'))

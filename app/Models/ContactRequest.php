@@ -10,6 +10,6 @@ class ContactRequest extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'email', 'country_code', 'phone', 'subject', 'message'
+        'name', 'email', 'country_code', 'phone', 'location', 'subject', 'message'
     ];
 }

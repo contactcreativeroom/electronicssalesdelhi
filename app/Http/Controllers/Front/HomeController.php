@@ -530,6 +530,7 @@ class HomeController extends Controller
             $phone = trim($request->phone);
             $subject = trim($request->subject);
             $message = trim($request->message);
+            $location = trim($request->location);
     
             $validationArray=array(
                 'name'=>'required',
@@ -542,7 +543,7 @@ class HomeController extends Controller
 
             $config = Helper::getWebsiteConfig('country_code');
 
-            $data = ['name'=>$name, 'email'=>$email, 'country_code'=>$config['country_code'], 'phone'=>$phone, 'subject'=>$subject, 'message'=>$message];
+            $data = ['name'=>$name, 'email'=>$email, 'country_code'=>$config['country_code'], 'phone'=>$phone, 'subject'=>$subject, 'location'=>$location, 'message'=>$message];
 
             $query = ContactRequest::create($data);
             if($query){

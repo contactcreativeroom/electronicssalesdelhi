@@ -464,6 +464,9 @@ class CheckoutController extends Controller
 
                 // Prepare location from billing address
                 $locationParts = [];
+                if(isset($billing['apartment'])) {
+                    $locationParts[] = $billing['apartment'];
+                }
                 if(isset($billing['city'])) {
                     $locationParts[] = $billing['city'];
                 }
