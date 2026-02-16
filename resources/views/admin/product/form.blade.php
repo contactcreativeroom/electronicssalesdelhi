@@ -669,7 +669,7 @@
 
 							<div class="form-group">
 								<label for="brand">Status <span class="text-danger">*</span></label>
-								<select class="form-control {{ $errors->has('status') ? ' is-invalid' : '' }}" id="brand" name="status">
+								<select class="form-control {{ $errors->has('status') ? ' is-invalid' : '' }}" id="status" name="status">
 									<option value="">--Select--</option>
 									@foreach(config('constants.STATUSES') as $key => $status)
 										<option value="{{$key}}" @if(old('status')!=null && old('status')==$key) selected @elseif(!empty($row) && $row->status==$key) selected @endif>{{$status}}</option>
@@ -1043,8 +1043,13 @@
 @push('scripts')
     {{-- page specific JS goes here --}}
     <!-- <script src="{{ asset('js/backend_js/jquery.dataTables.min.js') }}"></script> -->
+	<!-- Axios for API calls -->
+	<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
 	<script>
+		// Configuration - use backend endpoint instead of external API
+		const fetchProductUrl = "{{ route('admin.fetch.esd.product') }}";
+
 		CKEDITOR.replace( 'description' , {
 			filebrowserUploadUrl: "{{route('ckeditor.upload', ['_token' => csrf_token() ])}}",
         	filebrowserUploadMethod: 'form'
@@ -1055,6 +1060,163 @@
 				tags: true,
 				placeholder: 'Enter or select SKU',
 				allowClear: true
+			});
+
+			// Fetch product data from backend endpoint when SKU changes
+			$('#sku').on('change', function() {
+				let selectedSku = $(this).val();
+				console.log('Selected SKU:', selectedSku);
+				if (!selectedSku) {
+					return;
+				}
+
+				// Disable submit button during loading
+				$('button[type="submit"]').prop('disabled', true);
+
+				axios.get(fetchProductUrl, {
+					params: {
+						sku: selectedSku
+					}
+				})
+				.then(function(response) {
+					let data = response.data;
+
+					// Check if data exists
+					if (data.status === true && data.data) {
+						let product = data.data;
+
+						// Fill basic form fields
+						$('#name').val(product.name || '');
+						$('#short_description').val(product.short_description || product.name || '');
+						$('#description').val(product.description || 'Product Details');
+
+						// Price
+						if (product.price !== undefined && product.price !== null) {
+							$('#price').val(product.price);
+						}
+
+						// Brand: try by id first, then by name
+						if (product.brand !== undefined && product.brand !== null) {
+							let brandVal = product.brand;
+							// if brand looks numeric, set directly
+							if (/^\d+$/.test(String(brandVal))) {
+								$('#brand').val(String(brandVal)).trigger('change');
+							} else {
+								// try to match option text
+								$('#brand option').each(function() {
+									if ($(this).text().trim().toLowerCase() === String(brandVal).trim().toLowerCase()) {
+										$('#brand').val($(this).val()).trigger('change');
+									}
+								});
+							}
+						}
+
+						// Color: try to match by name (case-insensitive)
+						if (product.color !== undefined && product.color !== null) {
+							let colorName = String(product.color).trim().toLowerCase();
+							$('#color option').each(function() {
+								if ($(this).text().trim().toLowerCase() === colorName) {
+									$('#color').val($(this).val()).trigger('change');
+								}
+							});
+						}
+
+						// Categories & Subcategory: select both if present
+						let cats = [];
+						// helper to resolve a category value (id or match by name case-insensitive)
+						function resolveCategoryVal(val) {
+							if (!val) return null;
+							let s = String(val).trim();
+							if (/^\d+$/.test(s)) {
+								return s; // numeric id
+							}
+							// try to match by option text (case-insensitive)
+							let found = null;
+							$('#categories option').each(function() {
+								if ($(this).text().trim().toLowerCase() === s.toLowerCase()) {
+									found = $(this).val();
+								}
+							});
+							return found;
+						}
+
+						let catVal = resolveCategoryVal(product.category);
+						if (catVal) cats.push(catVal);
+
+						let subcatVal = resolveCategoryVal(product.subcategory);
+						if (subcatVal && cats.indexOf(subcatVal) === -1) cats.push(subcatVal);
+
+						if (cats.length > 0) {
+							$('#categories').val(cats).trigger('change');
+						}
+
+						// Tax: if API provides tax info use it, else try to default to 18% if available
+						if (product.tax !== undefined && product.tax !== null) {
+							let taxVal = String(product.tax).trim();
+							// try match by option value
+							if ($('#tax_id option[value="' + taxVal + '"]').length) {
+								$('#tax_id').val(taxVal).trigger('change');
+							} else {
+								// try match by percentage in option text
+								$('#tax_id option').each(function() {
+									if ($(this).text().indexOf(taxVal) !== -1) {
+										$('#tax_id').val($(this).val()).trigger('change');
+									}
+								});
+							}
+						} else {
+							// try to pick 18% tax option if present
+							$('#tax_id option').each(function() {
+								if ($(this).text().indexOf('18') !== -1) {
+									$('#tax_id').val($(this).val()).trigger('change');
+								}
+							});
+						}
+
+						// Update CKEDITOR instance if available
+						if (typeof CKEDITOR !== 'undefined' && CKEDITOR.instances.description) {
+							CKEDITOR.instances.description.setData(product.description || 'Product Details');
+						}
+
+						// Set stock/quantity
+						if (product.stock !== undefined) {
+							$('#stock').val(product.stock);
+						}
+
+						// Show success toast/alert
+						if (typeof toastr !== 'undefined') {
+							toastr.success('Product data fetched successfully!', 'Success');
+						} else {
+							alert('Product data fetched successfully!');
+						}
+					} else {
+						// Product not found
+						if (typeof toastr !== 'undefined') {
+							toastr.warning('Product not found in ESD Management System', 'Warning');
+						} else {
+							alert('Product not found in ESD Management System');
+						}
+					}
+				})
+				.catch(function(error) {
+					// Handle error
+					console.error('Error fetching product:', error);
+					
+					let errorMessage = 'Failed to fetch product data';
+					if (error.response && error.response.data && error.response.data.message) {
+						errorMessage = error.response.data.message;
+					}
+
+					if (typeof toastr !== 'undefined') {
+						toastr.error(errorMessage, 'Error');
+					} else {
+						alert(errorMessage);
+					}
+				})
+				.finally(function() {
+					// Re-enable submit button
+					$('button[type="submit"]').prop('disabled', false);
+				});
 			});
 		});
 	</script>

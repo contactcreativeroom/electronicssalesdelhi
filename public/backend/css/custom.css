@@ -109,3 +109,7 @@
     font-size: 32px;
     line-height: 1.1;
 }
+
+.select2-container .select2-selection--single {
+    height: 38px;
+}

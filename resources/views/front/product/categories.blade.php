@@ -25,13 +25,19 @@
                                 @foreach($subcategoriesFilter as $key => $categoriesFilter)
                             
                                 <div class="col-lg-3 col-md-3 col-12 col-sm-6">
-                                    <div class="card-1">
-                                        <figure class=" img-hover-scale overflow-hidden">
-                                            <a href="{{route('categories',['categories='.$categoriesFilter['slug']])}}">
-                                                <img class="default-img" src="{{ $categoriesFilter['image']? asset('storage/categories/'.$categoriesFilter['id'].'/'.$categoriesFilter['image']) : asset('storage/categories/no-image.png')}}" alt="">
-                                            </a>                                    </figure>
-                                        <h5><a href="{{route('categories',['categories='.$categoriesFilter['slug']])}}">{{$categoriesFilter['name']}}</a></h5>
-                                    </div>
+                                    <div class="product-cart-wrap mb-30" style=" min-height: 375px;">
+                                        <div class="product-img-action-wrap">
+                                            <div class="product-img product-img-zoom">
+                                                <a href="{{route('categories',['categories='.$categoriesFilter['slug']])}}">
+                                                    <img class="default-img" src="{{ $categoriesFilter['image']? asset('storage/categories/'.$categoriesFilter['id'].'/'.$categoriesFilter['image']) : asset('storage/categories/no-image.png')}}" alt="" style="height:250px; object-fit: contain;"></a>
+                                            </div> 
+                                        </div>
+                                        <div class="product-content-wrap">
+                                            <h5>
+                                                <a href="{{route('categories',['categories='.$categoriesFilter['slug']])}}">{{$categoriesFilter['name']}}</a>
+                                            </h5>                                             
+                                        </div>
+                                    </div>  
                                 </div>
                                 @endforeach
                             @endforeach

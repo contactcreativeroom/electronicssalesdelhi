@@ -760,4 +760,69 @@ class ProductController extends Controller
         
     }
 
+    /**
+     * Fetch product data from ESD Management API
+     * This is called via AJAX from the product form to populate fields
+     */
+    public function fetchEsdProduct(Request $request)
+    {
+        try {
+            $sku = $request->query('sku');
+            
+            if (!$sku) {
+                return response()->json(['status' => false, 'message' => 'SKU is required'], 400);
+            }
+
+            // Get API credentials from config
+            $esdApiUrl = config('constants.ESDMANAGEMENT_URL') . 'product';
+            $esdApiKey = config('constants.ESDMANAGEMENT_KEY');
+
+            // Create Guzzle client
+            $client = new \GuzzleHttp\Client();
+
+            // Make request to ESD API
+            // Some ESD endpoints expect JSON body (as used in Postman). Send SKU in JSON body
+            $response = $client->request('POST', $esdApiUrl, [
+                'json' => ['sku' => $sku],
+                'headers' => [
+                    'X-API-KEY' => $esdApiKey,
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json'
+                ],
+                'http_errors' => false
+            ]);
+
+            // If server returned a non-2xx, decode body and return appropriate error
+            $statusCode = $response->getStatusCode();
+            $rawBody = $response->getBody()->getContents();
+            $data = json_decode($rawBody, true);
+
+            if ($statusCode < 200 || $statusCode >= 300) {
+                $msg = 'ESD RESPONSE ' . $statusCode;
+                if (is_array($data) && isset($data['message'])) {
+                    $msg .= ': ' . $data['message'];
+                }
+                return response()->json(['status' => false, 'message' => $msg], $statusCode);
+            }
+
+            // $data already decoded above when checking status code
+            if ($data && isset($data['status']) && $data['status'] === true && isset($data['data'])) {
+                return response()->json([
+                    'status' => true,
+                    'message' => 'Product found',
+                    'data' => $data['data']
+                ]);
+            }
+
+            // If ESD API returns success=false or unexpected payload
+            return response()->json(['status' => false, 'message' => 'Product not found or invalid response from ESD API'], 404);
+
+        } catch (\GuzzleHttp\Exception\ConnectException $e) {
+            return response()->json(['status' => false, 'message' => 'Unable to connect to ESD API'], 503);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Error fetching product: ' . $e->getMessage()], 500);
+        }
+    }
+
 }
+

@@ -184,6 +184,7 @@ Route::group( [ 'prefix' => 'admin' ], function(){
         Route::get('product/{id}', 'Admin\ProductController@edit')->name('admin.product.edit');
         Route::post('product-post-data', 'Admin\ProductController@postData')->name('admin.product.post');
         Route::get('product-delete-data/{id}', 'Admin\ProductController@delete')->name('admin.product.delete');
+        Route::get('fetch-esd-product', 'Admin\ProductController@fetchEsdProduct')->name('admin.fetch.esd.product');
 
         Route::get('filter-products', 'Admin\ProductController@filter')->name('admin.product.filter');
 

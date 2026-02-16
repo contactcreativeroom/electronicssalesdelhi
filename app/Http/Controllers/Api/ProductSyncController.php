@@ -85,21 +85,143 @@ class ProductSyncController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Sku added successfully']);
     }
 
-    public function checkProduct(Request $request){
+    public function syncProduct(Request $request){
 
         if ($request->api_key !== $this->apiKey) {
             return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
         }
-        $productNames = $request->product_names;
-        $productNames = explode(',', $productNames);
-        foreach($productNames as $productName){
-            $product = Product::where('name', $productName)->first();
-            if (!$product) {
 
-                $this->addProduct();
+        try {
+            // Fetch products from external ESD Management API
+            $client = new \GuzzleHttp\Client();
+            $esdApiUrl = config('constants.ESDMANAGEMENT_URL') . 'products';
+            $esdApiKey = config('constants.ESDMANAGEMENT_KEY');
+
+            $response = $client->post($esdApiUrl, [
+                'json' => [],
+                'headers' => [
+                    'X-API-KEY' => $esdApiKey,
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json'
+                ]
+            ]);
+
+            $responseData = json_decode($response->getBody()->getContents(), true);
+
+            if (!$responseData || !isset($responseData['data'])) {
+                return response()->json(['status' => 'error', 'message' => 'Failed to fetch products from ESD API'], 400);
             }
+
+            $productsFromApi = $responseData['data'];
+            $syncedCount = 0;
+            $updatedCount = 0;
+            $errors = [];
+
+            foreach ($productsFromApi as $productData) {
+                try {
+                    $productName = $productData['name'] ?? null;
+                    $sku = $productData['code'] ?? null;
+                    $inStock = (int)($productData['stock'] ?? 0);
+                    $status = strtolower($productData['status'] ?? 'active') === 'active' ? 1 : 0;
+
+                    if (empty($productName)) {
+                        $errors[] = 'Product without name skipped';
+                        continue;
+                    }
+
+                    // Find product by name or SKU
+                    $product = Product::where('name', $productName)->first();
+
+                    if ($product) {
+                        // Update existing product
+                        $product->stock = $inStock;
+                        $product->status = ($inStock > 0) ? $status : 0;
+                        $product->save();
+                        $updatedCount++;
+                    } else if(1==2){
+                        // Create new product from API data
+                        $slug = Str::slug($productName);
+                        $brand = null;
+                        $category = null;
+
+                        // Find brand if provided
+                        if (!empty($productData['brand'])) {
+                            $brand = Brand::where('name', $productData['brand'])->first();
+                            if (!$brand) {
+                                $brand = Brand::create([
+                                    'name' => $productData['brand'],
+                                    'status' => 1
+                                ]);
+                            }
+                        }
+
+                        // Find category if provided
+                        if (!empty($productData['category'])) {
+                            $category = Category::where('name', $productData['category'])->first();
+                        }
+
+                        // Find or create default tax
+                        $tax = Tax::where('tax', 18.00)->where('status', 1)->first();
+                        if (!$tax) {
+                            $tax = Tax::where('status', 1)->first();
+                            if (!$tax) {
+                                $tax = Tax::create([
+                                    'name' => 'GST 18%',
+                                    'tax' => 18.00,
+                                    'status' => 1
+                                ]);
+                            }
+                        }
+
+                        // Create new product
+                        $newProduct = Product::create([
+                            'name' => $productName,
+                            'slug' => $slug,
+                            'short_description' => '',
+                            'description' => 'Product Details',
+                            'sku' => $sku,
+                            'image' => 'esd-logo.png',
+                            'price' => 0,
+                            'tax_id' => $tax ? $tax->id : null,
+                            'is_tax_included' => 1,
+                            'brand_id' => $brand ? $brand->id : null,
+                            'stock' => $inStock,
+                            'min_quantity' => 1,
+                            'status' => ($inStock > 0) ? $status : 0,
+                            'is_variant' => 0,
+                            'product_type' => 'physical'
+                        ]);
+
+                        // Assign category if found
+                        if ($category) {
+                            ProductCategory::create([
+                                'product_id' => $newProduct->id,
+                                'category_id' => $category->id
+                            ]);
+                        }
+
+                        $syncedCount++;
+                    }
+                } catch (\Exception $e) {
+                    $errors[] = 'Error processing product: ' . $e->getMessage();
+                }
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => "Products synced successfully",
+                'synced_count' => $syncedCount,
+                'updated_count' => $updatedCount,
+                'total_processed' => count($productsFromApi),
+                'errors' => $errors
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to sync products: ' . $e->getMessage()
+            ], 500);
         }
-        return response()->json(['status' => 'success', 'message' => 'Product found']);
     }
    
     public function addProduct(Request $request){
