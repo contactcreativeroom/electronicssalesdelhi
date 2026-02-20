@@ -2245,7 +2245,7 @@ class Helper
                 
 
                 //print $pages; die;
-                $html .= '<ul class="pagination justify-content-center mb-4">';
+                $html .= '<ul class="pagination justify-content-center mb-4" style="flex-wrap: wrap; gap: 4px;">';
                 $previous = ($activePage <= 1) ? 1 : $activePage;
                 $html .= '<li class="page-item"><a class="page-link page-records" data-page="'.$previous.'" href="#">Previous</a></li>';
                             //if($pages <= 10){

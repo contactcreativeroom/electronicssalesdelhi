@@ -91,7 +91,7 @@
                     <div class="row">
                     @foreach($categories as $category)
                         <div class="col-lg-3 col-md-4 col-12 col-sm-6">
-                            <div class="product-cart-wrap mb-30" >
+                            <div class="product-cart-wrap mb-30 px-2" >
                                 <div class="product-img-action-wrap">
                                     <div class="product-img product-img-zoom">
                                         <a href="{{route('products',['categories'=> $category->slug])}}" class="p-4">

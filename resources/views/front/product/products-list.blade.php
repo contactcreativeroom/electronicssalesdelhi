@@ -23,6 +23,8 @@
         </ul>
     </nav>
 </div> -->
-<div class="pagination-area mt-15 mb-sm-5 mb-lg-0">
-    {!! $products->withQueryString()->links() !!}
+<div class="pagination-area mt-15 mb-sm-5 mb-lg-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+    <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 4px;">
+        {!! $products->withQueryString()->links() !!}
+    </div>
 </div>
