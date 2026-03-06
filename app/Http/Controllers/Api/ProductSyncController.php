@@ -14,6 +14,7 @@ use App\Models\ProductCategory;
 use Illuminate\Support\Facades\DB;
 use Helper;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class ProductSyncController extends Controller
 {
@@ -142,43 +143,79 @@ class ProductSyncController extends Controller
                     $productName = $productData['name'] ?? null;
                     $sku = $productData['code'] ?? null;
                     $inStock = (int)($productData['stock'] ?? 0);
+                    $price = $productData['cost'] ?? null;
                     $status = strtolower($productData['status'] ?? 'active') === 'active' ? 1 : 0;
+                    $brand = null;
+                    $color = null;
+                    $category = null;
 
-                    if (empty($productName)) {
-                        $errors[] = 'Product without name skipped';
+                    // Find category if provided
+                    if (!empty($productData['category'])) {
+                        $category = Category::where('name', $productData['category'])->first();
+                    }
+                    
+
+                    // Find brand if provided
+                    if (!empty($productData['brand'])) {
+                        $brand = Brand::where('name', $productData['brand'])->first();
+                        if (!$brand) {
+                            $brand = Brand::create([
+                                'name' => $productData['brand'],
+                                'status' => 1
+                            ]);
+                        }
+                    }
+
+                    // Find color if provided
+                    if (!empty($productData['color'])) {
+                        $color = Color::where('name', $productData['color'])->first();
+                        if (!$color) {
+                            $color = Color::create([
+                                'name' => $productData['color'],
+                                'code' => '#000000' 
+                            ]);
+                        }
+                    }  
+                                     
+                    if (empty($sku)) {
+                        $errors[] = 'Product without SKU skipped';
                         continue;
                     }
 
                     // Find product by name or SKU
-                    $product = Product::where('name', $productName)->first();
+                    $product = Product::where('sku', $sku)->first();
 
                     if ($product) {
                         // Update existing product
+                        $product->name = $productName;
                         $product->stock = $inStock;
+                        $product->price = $price;
+                        if (empty($brand->id)) {
+                            $product->brand_id = $brand->id;
+                        }
+                        if (empty($color->id)) {
+                            $product->color_id = $color->id;
+                        }
+                        
                         $product->status = ($inStock > 0) ? $status : 0;
                         $product->save();
+
+                        if ($category) {
+                            // Remove previous different categories
+                            ProductCategory::where('product_id', $product->id)
+                                ->where('category_id', '!=', $category->id)
+                                ->delete();
+
+                            ProductCategory::firstOrCreate([
+                                'product_id' => $product->id,
+                                'category_id' => $category->id
+                            ]);
+                        }
+
                         $updatedCount++;
                     } else if(1==2){
                         // Create new product from API data
-                        $slug = Str::slug($productName);
-                        $brand = null;
-                        $category = null;
-
-                        // Find brand if provided
-                        if (!empty($productData['brand'])) {
-                            $brand = Brand::where('name', $productData['brand'])->first();
-                            if (!$brand) {
-                                $brand = Brand::create([
-                                    'name' => $productData['brand'],
-                                    'status' => 1
-                                ]);
-                            }
-                        }
-
-                        // Find category if provided
-                        if (!empty($productData['category'])) {
-                            $category = Category::where('name', $productData['category'])->first();
-                        }
+                        $slug = Str::slug($productName);  
 
                         // Find or create default tax
                         $tax = Tax::where('tax', 18.00)->where('status', 1)->first();
@@ -192,16 +229,15 @@ class ProductSyncController extends Controller
                                 ]);
                             }
                         }
-
                         // Create new product
                         $newProduct = Product::create([
                             'name' => $productName,
                             'slug' => $slug,
-                            'short_description' => '',
-                            'description' => 'Product Details',
+                            'short_description' => $productName,
+                            'description' => $productDescription ?? '',
                             'sku' => $sku,
                             'image' => 'esd-logo.png',
-                            'price' => 0,
+                            'price' => $price,
                             'tax_id' => $tax ? $tax->id : null,
                             'is_tax_included' => 1,
                             'brand_id' => $brand ? $brand->id : null,
@@ -226,6 +262,15 @@ class ProductSyncController extends Controller
                     $errors[] = 'Error processing product: ' . $e->getMessage();
                 }
             }
+
+            // Log summary using Laravel logger
+            Log::info('Product Sync Summary', [
+                'synced_count' => $syncedCount,
+                'updated_count' => $updatedCount,
+                'total_processed' => count($productsFromApi),
+                'errors_count' => count($errors),
+            ]);
+ 
 
             return response()->json([
                 'status' => 'success',
@@ -257,6 +302,7 @@ class ProductSyncController extends Controller
         try {
             // Get or set default values from mapping
             $productName = $request->name ?? $request->product_name ?? '';
+            $productDescription = $request->details ?? '';
             $sku = $request->sku ?? $request->model_no ?? $request->code ?? '';
             $quotePrice = $request->quote_price ?? $request->price ?? null;
             $subcategory = $request->subcategory ?? null;
@@ -323,8 +369,8 @@ class ProductSyncController extends Controller
             $product = Product::create([
                 'name' => $productName,
                 'slug' => $slug,
-                'short_description' => '', 
-                'description' => 'Product Details', 
+                'short_description' => $productName, 
+                'description' => '', 
                 'sku' => $sku,
                 'image' => 'esd-logo.png', 
                 'price' => $quotePrice,

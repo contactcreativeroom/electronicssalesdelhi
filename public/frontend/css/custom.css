@@ -1,3 +1,38 @@
+
+/* Category image responsive fixes */
+.category-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+  max-height: 220px; /* desktop default */
+}
+
+@media (max-width: 768px) {
+  .category-img {
+    max-height: 180px;
+  }
+}
+
+@media (max-width: 480px) {
+  .category-img {
+    max-height: 150px;
+  }
+  .product-cart-wrap .p-4 {
+    padding: 0.75rem;
+  }
+}
+
+/* Ensure product cards don't cause horizontal overflow */
+.homeCategory .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+.product-cart-wrap {
+  box-sizing: border-box;
+  overflow: hidden;
+}
 .product-cart-wrap .product-action-1 button,
 .product-cart-wrap .product-action-1 a.action-btn.delete-cart {
   background-color: #fddde4;

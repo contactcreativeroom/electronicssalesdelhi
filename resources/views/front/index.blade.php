@@ -94,8 +94,8 @@
                             <div class="product-cart-wrap mb-30 px-2" >
                                 <div class="product-img-action-wrap">
                                     <div class="product-img product-img-zoom">
-                                        <a href="{{route('products',['categories'=> $category->slug])}}" class="p-4">
-                                            <img src="{{ asset('storage/categories/') }}/{{$category->id}}/{{$category->image}}" alt="">
+                                            <a href="{{route('products',['categories'=> $category->slug])}}" class="p-4">
+                                            <img src="{{ asset('storage/categories/') }}/{{$category->id}}/{{$category->image}}" alt="{{$category->name}}" class="img-fluid category-img" loading="lazy">
                                         </a>
                                     </div>
                                 </div>

@@ -1088,7 +1088,7 @@
 						// Fill basic form fields
 						$('#name').val(product.name || '');
 						$('#short_description').val(product.short_description || product.name || '');
-						$('#description').val(product.description || 'Product Details');
+						$('#description').val(product.details || '');
 
 						// Price
 						if (product.price !== undefined && product.price !== null) {
@@ -1175,7 +1175,7 @@
 
 						// Update CKEDITOR instance if available
 						if (typeof CKEDITOR !== 'undefined' && CKEDITOR.instances.description) {
-							CKEDITOR.instances.description.setData(product.description || 'Product Details');
+							CKEDITOR.instances.description.setData(product.details || '');
 						}
 
 						// Set stock/quantity
